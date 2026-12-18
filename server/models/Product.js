@@ -21,15 +21,28 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "Quantity must be a non-negative whole number.",
+      },
     },
     price: {
       type: Number,
       required: true,
       min: 0,
+      validate: {
+        validator: Number.isFinite,
+        message: "Price must be a non-negative number.",
+      },
     },
     lowStockThreshold: {
       type: Number,
       default: 10,
+      min: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "Low-stock threshold must be a non-negative whole number.",
+      },
     },
   },
   { timestamps: true }

@@ -5,6 +5,13 @@ const Product = require("../models/Product");
 
 const router = express.Router();
 
+function isMissingNumericValue(value) {
+  return value === null ||
+    value === undefined ||
+    (typeof value === "string" && value.trim() === "") ||
+    (typeof value !== "number" && typeof value !== "string");
+}
+
 // GET: Fetch all products and support search
 router.get("/", async (req, res) => {
   try {
@@ -96,10 +103,8 @@ router.post("/", async (req, res) => {
       !name?.trim() ||
       !sku?.trim() ||
       !category?.trim() ||
-      quantity === "" ||
-      quantity === undefined ||
-      price === "" ||
-      price === undefined
+      isMissingNumericValue(quantity) ||
+      isMissingNumericValue(price)
     ) {
       return res.status(400).json({
         message: "Name, SKU, category, quantity and price are required.",
@@ -120,7 +125,9 @@ router.post("/", async (req, res) => {
 
     if (
       lowStockThreshold !== undefined &&
-      (!Number.isInteger(Number(lowStockThreshold)) || Number(lowStockThreshold) < 0)
+      (isMissingNumericValue(lowStockThreshold) ||
+        !Number.isInteger(Number(lowStockThreshold)) ||
+        Number(lowStockThreshold) < 0)
     ) {
       return res.status(400).json({
         message: "Low-stock threshold must be a non-negative whole number.",
@@ -166,10 +173,8 @@ router.put("/:id", async (req, res) => {
       !name?.trim() ||
       !sku?.trim() ||
       !category?.trim() ||
-      quantity === "" ||
-      quantity === undefined ||
-      price === "" ||
-      price === undefined
+      isMissingNumericValue(quantity) ||
+      isMissingNumericValue(price)
     ) {
       return res.status(400).json({
         message: "Name, SKU, category, quantity and price are required.",
@@ -188,26 +193,35 @@ router.put("/:id", async (req, res) => {
       });
     }
 
+    const hasLowStockThreshold =
+      Object.prototype.hasOwnProperty.call(req.body, "lowStockThreshold");
+
     if (
-      lowStockThreshold !== undefined &&
-      (!Number.isInteger(Number(lowStockThreshold)) || Number(lowStockThreshold) < 0)
+      hasLowStockThreshold &&
+      (isMissingNumericValue(lowStockThreshold) ||
+        !Number.isInteger(Number(lowStockThreshold)) ||
+        Number(lowStockThreshold) < 0)
     ) {
       return res.status(400).json({
         message: "Low-stock threshold must be a non-negative whole number.",
       });
     }
 
+    const update = {
+      name: name.trim(),
+      sku: sku.trim(),
+      category: category.trim(),
+      quantity: Number(quantity),
+      price: Number(price),
+    };
+
+    if (hasLowStockThreshold) {
+      update.lowStockThreshold = Number(lowStockThreshold);
+    }
+
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      {
-        name: name.trim(),
-        sku: sku.trim(),
-        category: category.trim(),
-        quantity: Number(quantity),
-        price: Number(price),
-        lowStockThreshold:
-          lowStockThreshold === undefined ? 10 : Number(lowStockThreshold),
-      },
+      update,
       { new: true, runValidators: true }
     );
 
